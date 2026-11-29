@@ -1,82 +1,95 @@
-# Online Personal Finance Management System (MyFinance)
+# MyFinance — Personal Finance Management System
 
-A full-stack Java web application built with **Jakarta Servlets (Tomcat 10.1)**, **JDBC + DAO**, **MySQL 8.0**, **Apache Maven**, and **HTML5/CSS3/Vanilla JS + Chart.js**.
+A full-stack role-based web application built with **Java (Jakarta Servlets, JSP, JDBC)**, **MySQL**, **Maven**, and **Apache Tomcat 10.1**. MyFinance enables individuals to track daily expenses and monthly budgets, collaborate with certified financial advisors, and allows administrators to oversee platform activity.
 
-## Features
+---
 
-- **Role-Based Access Control**: Strict session and route enforcement (`AuthFilter`) for `ADMIN`, `ADVISOR`, and `USER` roles, with BCrypt password hashing (`PasswordService`).
-- **User Portal (`/user/dashboard.html`)**:
-  - Monthly expense tracker (add, edit, delete) and category breakdown doughnut chart.
-  - Budget overview with color-coded progress bars (budgeted, spent, remaining) and budget vs. spent bar chart.
-  - Personalized financial advice inbox, direct advisor messaging, platform feedback submission, and profile/password management.
-- **Financial Advisor Portal (`/advisor/dashboard.html`)**:
-  - Inspect client spending and budget progress by month.
-  - Publish and manage financial advice for clients.
-  - Direct client messaging and interaction statistics.
-- **Admin Portal (`/admin/dashboard.html`)**:
-  - User management (create, update role/active status, delete).
-  - Security settings and system configuration management.
-  - Platform-wide analytics charts and user feedback ticket triage.
+## Features & Role Dashboards
 
-## Prerequisites
+### 1. User Dashboard
+* **Self-Registration & Authentication:** Public users can create personalized accounts with BCrypt password hashing.
+* **Expense Tracking:** Log daily spending by category, filter by month, and monitor spending breakdowns.
+* **Budget Management:** Set monthly category spending limits with real-time progress tracking.
+* **Advisor Consultation:** Message financial advisors directly and view personalized financial recommendations.
+* **Feedback Submission:** Submit feature requests and platform feedback to administrators.
 
-- **JDK 21+**
-- **Apache Maven 3.9+**
-- **MySQL Server 8.0+** & **MySQL Workbench**
-- **Apache Tomcat 10.1**
-- **VS Code** (with *Extension Pack for Java* and *Community Server Connectors* or *Tomcat for Java*)
+### 2. Financial Advisor Dashboard
+* **Client Overview:** Monitor assigned client activity and financial summaries.
+* **Direct Messaging:** Respond to client inquiries and provide tailored guidance.
+* **Advice Publishing:** Publish financial recommendations for users.
 
-## 1. Database Setup (MySQL Workbench)
+### 3. Admin Dashboard
+* **User Management:** View and manage registered users, advisors, and administrators.
+* **Feedback & Ticket Review:** Review and update the status of user-submitted feedback (`PENDING`, `REVIEWED`).
+* **System & Security Settings:** Configure application-wide settings such as maintenance mode, self-registration toggles, and password rules.
 
-1. Start your MySQL Server.
-2. Open **MySQL Workbench** and connect to your local instance.
-3. Open [schema.sql](schema.sql) (`File -> Open SQL Script...`).
-4. Execute the entire script (`Ctrl+Shift+Enter`). This creates `personal_finance_db`, all 8 tables (`users`, `expenses`, `budgets`, `advice`, `messages`, `security_settings`, `system_settings`, `feedback`), and sample seed data.
+---
 
-> **Note**: Sample seed accounts (`admin@myfinance.com`, `advisor@myfinance.com`, `user@myfinance.com`) are included in `schema.sql`. You can also register a new `USER` account from `register.html` (which hashes passwords with BCrypt) and promote roles via MySQL or the Admin dashboard.
+## Tech Stack
 
-## 2. Configure Database Credentials
+* **Backend:** Java, Jakarta Servlets, JSP, JDBC, jBCrypt
+* **Frontend:** HTML5, CSS3, JavaScript
+* **Database:** MySQL 8.0 (`personal_finance_db`)
+* **Build Tool:** Apache Maven
+* **Server:** Apache Tomcat 10.1
 
-Set the following environment variables so `DBConnection.java` and Tomcat 10.1 can connect to MySQL:
+---
 
-On Windows PowerShell:
+## Demo Login Credentials
 
-```powershell
-$env:DB_USER = "your_mysql_username"
-$env:DB_PASSWORD = "your_mysql_password"
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| **Admin** | `admin@gmail.com` | `admin1234` |
+| **Financial Advisor** | `advisor@gmail.com` | `advisor12345` |
+| **User** | Register via **Create Free Account** | *User-defined* |
+
+---
+
+## Local Setup & Installation
+
+### 1. Clone the Repository
+```bash
+git clone [https://github.com/](https://github.com/)<your-username>/personal-finance-management-system.git
+cd personal-finance-management-system
 ```
 
-For persistent configuration in VS Code / Tomcat 10.1:
-- Add `DB_USER` and `DB_PASSWORD` to your Windows User Environment Variables (or to Tomcat's `bin/setenv.bat`: `set "DB_USER=root"` and `set "DB_PASSWORD=your_password"`).
+### 2. Configure the MySQL Database
+1. Open **MySQL Workbench** and connect to your local MySQL 8.0 server.
+2. Open `schema.sql` from the project root and execute the script to create the `personal_finance_db` database, tables, and default accounts.
 
-## 3. Build the WAR Package with Maven
+### 3. Update Database Credentials
+Open `src/main/java/com/myfinance/util/DBConnection.java` and verify your local MySQL credentials:
+```java
+private static final String URL = "jdbc:mysql://localhost:3306/personal_finance_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+private static final String USER = "root";
+private static final String PASSWORD = "your_mysql_password";
+```
 
-Run from the project root:
-
-```powershell
+### 4. Build the WAR File with Maven
+```bash
 mvn clean package
 ```
+This generates `target/java_project.war`.
 
-(If running in a sandboxed environment with a local cache: `mvn clean package "-Dmaven.repo.local=.m2"`.)
+### 5. Deploy on Apache Tomcat 10.1
+1. Copy `target/java_project.war` into your Tomcat `webapps/` directory.
+2. Start Apache Tomcat 10.1 (`bin/startup.bat` on Windows or `bin/startup.sh` on Linux/macOS).
+3. Open your browser and navigate to:
+   ```text
+   http://localhost:8080/java_project/
+   ```
 
-This produces:
+---
 
-```text
-target/java_project.war
-```
-
-## 4. Deploy and Run on Apache Tomcat 10.1 in VS Code
-
-1. In VS Code, install **Community Server Connectors** (or **Tomcat for Java**) from the Extensions Marketplace.
-2. Open the **SERVERS** view in the Explorer sidebar, click **Create New Server**, and select your **Apache Tomcat 10.1** installation directory.
-3. Ensure `DB_USER` and `DB_PASSWORD` are available in Tomcat's environment.
-4. Right-click the Tomcat 10.1 server -> **Add Deployment** -> select `target/java_project.war`.
-5. Start the Tomcat server and open your browser at:
+## Project Structure
 
 ```text
-http://localhost:8080/java_project/
+personal-finance-management-system/
+├── src/
+│   └── main/
+│       ├── java/com/myfinance/   # Servlets, DAOs, Models, Filters, and DB Utilities
+│       └── webapp/               # JSP views, HTML pages, CSS, JS, and WEB-INF/web.xml
+├── pom.xml                       # Maven dependencies and WAR build configuration
+├── schema.sql                    # MySQL database schema and default seeded records
+└── README.md                     # Project documentation
 ```
-
-- Landing page: `http://localhost:8080/java_project/index.html`
-- Login page: `http://localhost:8080/java_project/login.html`
-- Registration page: `http://localhost:8080/java_project/register.html`
