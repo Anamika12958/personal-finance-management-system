@@ -1,5 +1,6 @@
-# Maven build output
+# Maven build output & local cache
 target/
+.m2/
 
 # IDE files
 .vscode/
@@ -20,3 +21,12 @@ target/
 # OS files
 Thumbs.db
 .DS_Store
+target/
+.m2/
+.vscode/
+*.war
+
+target/
+.m2/
+.vscode/
+*.war

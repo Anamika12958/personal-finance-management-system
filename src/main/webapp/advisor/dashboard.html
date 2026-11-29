@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advisor Dashboard - MyFinance</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon">M</div>
+            <div>
+                <h2>MyFinance</h2>
+                <small style="color: rgba(255,255,255,0.6);">Advisor Portal</small>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section-title">Advisor Workspace</div>
+            <a href="#" data-section="overview-section" data-title="Client Progress &amp; Analytics" class="active">
+                <span class="nav-icon">&#128200;</span> Client Progress
+            </a>
+            <a href="#" data-section="advice-section" data-title="Advice Management">
+                <span class="nav-icon">&#128161;</span> Advice Management
+            </a>
+            <a href="#" data-section="messages-section" data-title="Client Messages">
+                <span class="nav-icon">&#128172;</span> Client Messages
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <a href="#" id="logoutBtn">&#128682; Logout</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div style="display:flex;align-items:center;gap:12px;">
+                <button class="menu-toggle" id="menuToggle">&#9776;</button>
+                <h1 id="pageTitle">Client Progress &amp; Analytics</h1>
+            </div>
+            <div class="topbar-actions">
+                <div class="topbar-user">
+                    <div class="avatar" id="topbarAvatar">A</div>
+                    <span id="topbarUserName">Advisor</span>
+                    <span class="badge badge-advisor">Advisor</span>
+                </div>
+            </div>
+        </header>
+
+        <div id="globalAlert" class="alert" style="display: none;"></div>
+
+        <!-- 1. Overview & Client Progress -->
+        <section id="overview-section" class="dashboard-section">
+            <div class="stats-grid">
+                <div class="stat-card stat-income">
+                    <div class="stat-icon">&#128101;</div>
+                    <div class="stat-number" id="statClients">0</div>
+                    <div class="stat-label">Active Clients</div>
+                </div>
+                <div class="stat-card stat-budget">
+                    <div class="stat-icon">&#128161;</div>
+                    <div class="stat-number" id="statAdviceSent">0</div>
+                    <div class="stat-label">Advice Published</div>
+                </div>
+                <div class="stat-card stat-warning">
+                    <div class="stat-icon">&#128233;</div>
+                    <div class="stat-number" id="statUnreadMsgs">0</div>
+                    <div class="stat-label">Unread Messages</div>
+                </div>
+                <div class="stat-card stat-expense">
+                    <div class="stat-icon">&#128176;</div>
+                    <div class="stat-number" id="statClientSpend">$0.00</div>
+                    <div class="stat-label">Selected Client Spend</div>
+                </div>
+            </div>
+
+            <div class="card mb-20">
+                <div class="card-header">
+                    <h3>Inspect Client Financial Progress</h3>
+                    <div style="display:flex;gap:10px;align-items:center;">
+                        <select id="clientSelect"></select>
+                        <input type="month" id="advisorMonthInput">
+                        <button class="btn btn-primary btn-sm" onclick="loadClientSummary()">Inspect</button>
+                    </div>
+                </div>
+                <div id="clientBudgetProgress">Select a client to view their monthly budget progress.</div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Client Spending by Category</h3>
+                    </div>
+                    <div class="chart-container" style="max-height:300px;">
+                        <canvas id="clientCategoryChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Interaction Statistics</h3>
+                    </div>
+                    <div class="chart-container" style="max-height:300px;">
+                        <canvas id="interactionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Advice Management -->
+        <section id="advice-section" class="dashboard-section" style="display:none;">
+            <div class="card mb-20">
+                <div class="card-header">
+                    <h3>Publish Financial Advice</h3>
+                </div>
+                <form id="adviceForm">
+                    <div class="grid-2" style="margin-bottom:0;">
+                        <div class="form-group">
+                            <label for="adviceClientId">Client</label>
+                            <select id="adviceClientId" name="userId" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="adviceTitle">Title</label>
+                            <input type="text" id="adviceTitle" name="title" placeholder="e.g. Emergency Fund Strategy" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="adviceContent">Recommendation Details</label>
+                        <textarea id="adviceContent" name="content" rows="3" placeholder="Write actionable financial guidance..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Send Advice</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Advice History Log</h3>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Client</th>
+                                <th>Title</th>
+                                <th>Content</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adviceHistoryBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Client Messages -->
+        <section id="messages-section" class="dashboard-section" style="display:none;">
+            <div class="card mb-20">
+                <div class="card-header">
+                    <h3>Message a Client</h3>
+                </div>
+                <form id="advisorMessageForm">
+                    <div class="grid-2" style="margin-bottom:0;">
+                        <div class="form-group">
+                            <label for="msgClientId">Recipient Client</label>
+                            <select id="msgClientId" name="receiverId" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="msgSubject">Subject</label>
+                            <input type="text" id="msgSubject" name="subject" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="msgContent">Message</label>
+                        <textarea id="msgContent" name="content" rows="3" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Send Message</button>
+                </form>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header"><h3>Inbox</h3></div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead><tr><th>From</th><th>Subject</th><th>Message</th><th>Action</th></tr></thead>
+                            <tbody id="inboxTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h3>Sent Messages</h3></div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead><tr><th>To</th><th>Subject</th><th>Message</th><th>Date</th></tr></thead>
+                            <tbody id="sentTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="../js/app.js"></script>
+    <script>
+        let clientChart = null;
+        let interactionChart = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            MyFinance.initUserBadge();
+            MyFinance.initSectionTabs('overview-section');
+
+            const now = new Date();
+            document.getElementById('advisorMonthInput').value =
+                `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+            loadAdvisorData();
+
+            document.getElementById('adviceForm').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const { ok, data } = await MyFinance.apiFetch('/advisor/advice', {
+                    method: 'POST',
+                    body: new FormData(this)
+                });
+                MyFinance.showAlert('globalAlert', data.message, ok ? 'success' : 'error');
+                if (ok) {
+                    this.reset();
+                    loadAdvisorData();
+                }
+            });
+
+            document.getElementById('advisorMessageForm').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const { ok, data } = await MyFinance.apiFetch('/advisor/messages', {
+                    method: 'POST',
+                    body: new FormData(this)
+                });
+                MyFinance.showAlert('globalAlert', data.message, ok ? 'success' : 'error');
+                if (ok) {
+                    this.reset();
+                    loadMessages();
+                }
+            });
+        });
+
+        async function loadAdvisorData() {
+            const { ok, data } = await MyFinance.apiFetch('/advisor/dashboard');
+            if (!ok) return;
+
+            const clients = data.clients || [];
+            const adviceSent = data.adviceSent || [];
+            document.getElementById('statClients').textContent = clients.length;
+            document.getElementById('statAdviceSent').textContent = adviceSent.length;
+            document.getElementById('statUnreadMsgs').textContent = data.unreadMessagesCount ?? 0;
+
+            const optionsHtml = clients.map(c =>
+                `<option value="${c.id}">${MyFinance.escapeHtml(c.fullName)} (${MyFinance.escapeHtml(c.email)})</option>`
+            ).join('');
+            document.getElementById('clientSelect').innerHTML = optionsHtml;
+            document.getElementById('adviceClientId').innerHTML = optionsHtml;
+            document.getElementById('msgClientId').innerHTML = optionsHtml;
+
+            renderAdviceHistory(adviceSent);
+            if (clients.length) {
+                await loadClientSummary();
+            }
+            await loadMessages(adviceSent.length);
+        }
+
+        async function loadClientSummary() {
+            const clientId = document.getElementById('clientSelect').value;
+            const month = document.getElementById('advisorMonthInput').value;
+            if (!clientId) return;
+
+            const { ok, data } = await MyFinance.apiFetch(`/advisor/dashboard?clientId=${clientId}&month=${month}`);
+            if (!ok || !data.clientSummary) return;
+
+            const summary = data.clientSummary;
+            document.getElementById('statClientSpend').textContent = MyFinance.formatCurrency(summary.totalExpenses || 0);
+
+            const budgets = summary.budgets || [];
+            const progEl = document.getElementById('clientBudgetProgress');
+            progEl.innerHTML = budgets.length ? budgets.map(b => {
+                const pct = b.budgetLimit > 0 ? Math.min(100, Math.round((b.spent / b.budgetLimit) * 100)) : 0;
+                const fillClass = pct >= 100 ? 'progress-red' : (pct >= 75 ? 'progress-yellow' : 'progress-green');
+                return `
+                    <div class="budget-item">
+                        <div class="budget-item-header">
+                            <span>${MyFinance.escapeHtml(b.category)}</span>
+                            <span>${pct}% used</span>
+                        </div>
+                        <div class="progress-bar"><div class="progress-fill ${fillClass}" style="width:${pct}%"></div></div>
+                        <div class="budget-item-meta">
+                            <span>Spent: ${MyFinance.formatCurrency(b.spent)}</span>
+                            <span>Budget: ${MyFinance.formatCurrency(b.budgetLimit)}</span>
+                        </div>
+                    </div>`;
+            }).join('') : '<p style="color:var(--color-muted);">No budgets configured by this client for the selected month.</p>';
+
+            const totals = summary.categoryTotals || {};
+            const labels = Object.keys(totals);
+            const values = Object.values(totals);
+            const ctx = document.getElementById('clientCategoryChart').getContext('2d');
+            if (clientChart) clientChart.destroy();
+            clientChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels.length ? labels : ['No Expenses'],
+                    datasets: [{
+                        data: values.length ? values : [1],
+                        backgroundColor: values.length
+                            ? ['#12372A', '#166534', '#22c55e', '#0d9488', '#f59e0b', '#3b82f6']
+                            : ['#e2e8f0']
+                    }]
+                },
+                options: { responsive: true }
+            });
+        }
+
+        function renderAdviceHistory(list) {
+            const tbody = document.getElementById('adviceHistoryBody');
+            tbody.innerHTML = list.length ? list.map(a => `
+                <tr>
+                    <td>${MyFinance.escapeHtml(a.userName)}</td>
+                    <td>${MyFinance.escapeHtml(a.title)}</td>
+                    <td>${MyFinance.escapeHtml(a.content)}</td>
+                    <td><span class="badge ${a.read ? 'badge-user' : 'badge-warning'}">${a.read ? 'Read' : 'Unread'}</span></td>
+                    <td>${MyFinance.escapeHtml((a.createdAt || '').substring(0, 10))}</td>
+                    <td><button class="btn btn-danger btn-sm" onclick="deleteAdvice(${a.id})">Delete</button></td>
+                </tr>
+            `).join('') : '<tr><td colspan="6">No advice published yet.</td></tr>';
+        }
+
+        async function deleteAdvice(adviceId) {
+            if (!confirm('Delete this advice entry?')) return;
+            const fd = new FormData();
+            fd.append('action', 'delete');
+            fd.append('adviceId', adviceId);
+            const { ok, data } = await MyFinance.apiFetch('/advisor/advice', { method: 'POST', body: fd });
+            MyFinance.showAlert('globalAlert', data.message, ok ? 'success' : 'error');
+            if (ok) loadAdvisorData();
+        }
+
+        async function loadMessages(adviceCountOverride) {
+            const { ok, data } = await MyFinance.apiFetch('/advisor/messages');
+            if (!ok) return;
+
+            const inbox = data.inbox || [];
+            const sent = data.sent || [];
+            document.getElementById('statUnreadMsgs').textContent = data.unreadCount ?? 0;
+
+            document.getElementById('inboxTableBody').innerHTML = inbox.length ? inbox.map(m => `
+                <tr>
+                    <td>${MyFinance.escapeHtml(m.senderName)}</td>
+                    <td>${MyFinance.escapeHtml(m.subject)}</td>
+                    <td>${MyFinance.escapeHtml(m.content)}</td>
+                    <td>${m.read
+                        ? '<span class="badge badge-user">Read</span>'
+                        : `<button class="btn btn-primary btn-sm" onclick="markMessageRead(${m.id})">Mark Read</button>`}
+                    </td>
+                </tr>
+            `).join('') : '<tr><td colspan="4">Inbox is empty.</td></tr>';
+
+            document.getElementById('sentTableBody').innerHTML = sent.length ? sent.map(m => `
+                <tr>
+                    <td>${MyFinance.escapeHtml(m.receiverName)}</td>
+                    <td>${MyFinance.escapeHtml(m.subject)}</td>
+                    <td>${MyFinance.escapeHtml(m.content)}</td>
+                    <td>${MyFinance.escapeHtml((m.createdAt || '').substring(0, 10))}</td>
+                </tr>
+            `).join('') : '<tr><td colspan="4">No sent messages.</td></tr>';
+
+            const adviceCount = adviceCountOverride !== undefined
+                ? adviceCountOverride
+                : Number(document.getElementById('statAdviceSent').textContent || 0);
+
+            const ctxInt = document.getElementById('interactionChart').getContext('2d');
+            if (interactionChart) interactionChart.destroy();
+            interactionChart = new Chart(ctxInt, {
+                type: 'bar',
+                data: {
+                    labels: ['Advice Sent', 'Inbox Messages', 'Sent Messages'],
+                    datasets: [{
+                        label: 'Interactions',
+                        data: [adviceCount, inbox.length, sent.length],
+                        backgroundColor: ['#12372A', '#3b82f6', '#22c55e']
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false } } }
+            });
+        }
+
+        async function markMessageRead(messageId) {
+            const fd = new FormData();
+            fd.append('action', 'markRead');
+            fd.append('messageId', messageId);
+            const { ok } = await MyFinance.apiFetch('/advisor/messages', { method: 'POST', body: fd });
+            if (ok) loadMessages();
+        }
+    </script>
+</body>
+</html>

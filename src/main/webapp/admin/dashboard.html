@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - MyFinance</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon">M</div>
+            <div>
+                <h2>MyFinance</h2>
+                <small style="color: rgba(255,255,255,0.6);">Admin Portal</small>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section-title">Administration</div>
+            <a href="#" data-section="overview-section" data-title="Platform Overview" class="active">
+                <span class="nav-icon">&#128202;</span> Overview
+            </a>
+            <a href="#" data-section="users-section" data-title="User Management">
+                <span class="nav-icon">&#128101;</span> User Management
+            </a>
+            <a href="#" data-section="security-section" data-title="Data Security">
+                <span class="nav-icon">&#128274;</span> Security Settings
+            </a>
+            <a href="#" data-section="system-section" data-title="System Settings">
+                <span class="nav-icon">&#9881;</span> System Settings
+            </a>
+            <a href="#" data-section="feedback-section" data-title="User Feedback &amp; Tickets">
+                <span class="nav-icon">&#128172;</span> Feedback &amp; Tickets
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <a href="#" id="logoutBtn">&#128682; Logout</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div style="display:flex;align-items:center;gap:12px;">
+                <button class="menu-toggle" id="menuToggle">&#9776;</button>
+                <h1 id="pageTitle">Platform Overview</h1>
+            </div>
+            <div class="topbar-actions">
+                <div class="topbar-user">
+                    <div class="avatar" id="topbarAvatar">A</div>
+                    <span id="topbarUserName">Admin</span>
+                    <span class="badge badge-admin">Admin</span>
+                </div>
+            </div>
+        </header>
+
+        <div id="globalAlert" class="alert" style="display: none;"></div>
+
+        <!-- 1. Overview Section -->
+        <section id="overview-section" class="dashboard-section">
+            <div class="stats-grid">
+                <div class="stat-card stat-income">
+                    <div class="stat-icon">&#128101;</div>
+                    <div class="stat-number" id="statTotalUsers">0</div>
+                    <div class="stat-label">Total Users</div>
+                </div>
+                <div class="stat-card stat-budget">
+                    <div class="stat-icon">&#9989;</div>
+                    <div class="stat-number" id="statActiveUsers">0</div>
+                    <div class="stat-label">Active Accounts</div>
+                </div>
+                <div class="stat-card stat-warning">
+                    <div class="stat-icon">&#129309;</div>
+                    <div class="stat-number" id="statAdvisors">0</div>
+                    <div class="stat-label">Financial Advisors</div>
+                </div>
+                <div class="stat-card stat-expense">
+                    <div class="stat-icon">&#128176;</div>
+                    <div class="stat-number" id="statExpenseTotal">$0.00</div>
+                    <div class="stat-label">Tracked Expenses</div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Role Distribution</h3>
+                    </div>
+                    <div class="chart-container" style="max-height:300px;">
+                        <canvas id="roleChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Platform Activity Summary</h3>
+                    </div>
+                    <div class="chart-container" style="max-height:300px;">
+                        <canvas id="activityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. User Management Section -->
+        <section id="users-section" class="dashboard-section" style="display:none;">
+            <div class="card mb-20">
+                <div class="card-header">
+                    <h3>Create New User</h3>
+                </div>
+                <form id="createUserForm" class="grid-2" style="margin-bottom:0;">
+                    <input type="hidden" name="action" value="create">
+                    <div class="form-group">
+                        <label for="newFullName">Full Name</label>
+                        <input type="text" id="newFullName" name="fullName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="newEmail">Email</label>
+                        <input type="email" id="newEmail" name="email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="newPassword">Password (min 8 chars)</label>
+                        <input type="password" id="newPassword" name="password" minlength="8" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="newRole">Role</label>
+                        <select id="newRole" name="role">
+                            <option value="USER">USER</option>
+                            <option value="ADVISOR">ADVISOR</option>
+                            <option value="ADMIN">ADMIN</option>
+                        </select>
+                    </div>
+                    <div>
+                        <button type="submit" class="btn btn-primary">Create User</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Registered Users</h3>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Security Settings Section -->
+        <section id="security-section" class="dashboard-section" style="display:none;">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Financial Data Security Configuration</h3>
+                    <span class="badge badge-user">BCrypt + Role Filter Active</span>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Setting Key</th>
+                                <th>Description</th>
+                                <th>Value</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="securityTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. System Settings Section -->
+        <section id="system-section" class="dashboard-section" style="display:none;">
+            <div class="card">
+                <div class="card-header">
+                    <h3>System Configuration</h3>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Setting Key</th>
+                                <th>Description</th>
+                                <th>Value</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="systemTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Feedback Section -->
+        <section id="feedback-section" class="dashboard-section" style="display:none;">
+            <div class="card">
+                <div class="card-header">
+                    <h3>User Feedback &amp; Support Tickets</h3>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Subject</th>
+                                <th>Message</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="feedbackTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="../js/app.js"></script>
+    <script>
+        let roleChartInstance = null;
+        let activityChartInstance = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            MyFinance.initUserBadge();
+            MyFinance.initSectionTabs('overview-section');
+            loadAllAdminData();
+
+            document.getElementById('createUserForm').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const { ok, data } = await MyFinance.apiFetch('/admin/users', {
+                    method: 'POST',
+                    body: new FormData(this)
+                });
+                MyFinance.showAlert('globalAlert', data.message, ok ? 'success' : 'error');
+                if (ok) {
+                    this.reset();
+                    loadUsers();
+                    loadDashboardStats();
+                }
+            });
+        });
+
+        async function loadAllAdminData() {
+            await Promise.all([loadDashboardStats(), loadUsers(), loadSettings(), loadFeedback()]);
+        }
+
+        async function loadDashboardStats() {
+            const { ok, data } = await MyFinance.apiFetch('/admin/dashboard');
+            if (!ok) return;
+            const stats = data.stats || {};
+            document.getElementById('statTotalUsers').textContent = stats.totalUsers ?? 0;
+            document.getElementById('statActiveUsers').textContent = stats.activeUsers ?? 0;
+            document.getElementById('statAdvisors').textContent = stats.totalAdvisors ?? 0;
+            document.getElementById('statExpenseTotal').textContent = MyFinance.formatCurrency(stats.totalExpensesAmount || 0);
+
+            const ctxAct = document.getElementById('activityChart').getContext('2d');
+            if (activityChartInstance) activityChartInstance.destroy();
+            activityChartInstance = new Chart(ctxAct, {
+                type: 'bar',
+                data: {
+                    labels: ['Total Users', 'Active Users', 'Expense Entries', 'Pending Tickets'],
+                    datasets: [{
+                        label: 'Count',
+                        data: [
+                            stats.totalUsers || 0,
+                            stats.activeUsers || 0,
+                            stats.totalExpensesCount || 0,
+                            stats.pendingFeedbackCount || 0
+                        ],
+                        backgroundColor: ['#12372A', '#166534', '#22c55e', '#f59e0b']
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false } } }
+            });
+        }
+
+        async function loadUsers() {
+            const { ok, data } = await MyFinance.apiFetch('/admin/users');
+            if (!ok) return;
+            const users = data.users || [];
+            const tbody = document.getElementById('usersTableBody');
+            tbody.innerHTML = users.map(u => `
+                <tr>
+                    <td>${u.id}</td>
+                    <td>${MyFinance.escapeHtml(u.fullName)}</td>
+                    <td>${MyFinance.escapeHtml(u.email)}</td>
+                    <td>
+                        <select id="role-${u.id}" class="form-control">
+                            <option value="USER" ${u.role === 'USER' ? 'selected' : ''}>USER</option>
+                            <option value="ADVISOR" ${u.role === 'ADVISOR' ? 'selected' : ''}>ADVISOR</option>
+                            <option value="ADMIN" ${u.role === 'ADMIN' ? 'selected' : ''}>ADMIN</option>
+                        </select>
+                    </td>
+                    <td>
+                        <select id="active-${u.id}" class="form-control">
+                            <option value="true" ${u.active ? 'selected' : ''}>Active</option>
+                            <option value="false" ${!u.active ? 'selected' : ''}>Inactive</option>
+                        </select>
+                    </td>
+                    <td style="display:flex;gap:8px;">
+                        <button class="btn btn-primary btn-sm" onclick="updateUser(${u.id})">Save</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteUser(${u.id})">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            const counts = { ADMIN: 0, ADVISOR: 0, USER: 0 };
+            users.forEach(u => {
+                const r = (u.role || 'USER').toUpperCase();
+                counts[r] = (counts[r] || 0) + 1;
+            });
+            const ctxRole = document.getElementById('roleChart').getContext('2d');
+            if (roleChartInstance) roleChartInstance.destroy();
+            roleChartInstance = new Chart(ctxRole, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Users', 'Advisors', 'Admins'],
+                    datasets: [{
+                        data: [counts.USER, counts.ADVISOR, counts.ADMIN],
+                        backgroundColor: ['#22c55e', '#3b82f6', '#12372A']
+                    }]
+                },
+                options: { responsive: true }
+            });
+        }
+
+        async function updateUser(userId) {
+            const fd = new FormData();
+            fd.append('userId', userId);
+            fd.append('role', document.getElementById(`role-${userId}`).value);
+            fd.append('active', document.getElementById(`active-${userId}`).value);
+            const { ok, data } = await MyFinance.apiFetch('/admin/users', { method: 'POST', body: fd });
+            MyFinance.showAlert('globalAlert', data.message, ok ? 'success' : 'error');
+            if (ok) { loadUsers(); loadDashboardStats(); }
+        }
+
+        async function deleteUser(userId) {
+            if (!confirm('Delete this user account?')) return;
+            const fd = new FormData();
+            fd.append('action', 'delete');
+            fd.append('userId', userId);
+            const { ok, data } = await MyFinance.apiFetch('/admin/users', { method: 'POST', body: fd });
+            MyFinance.showAlert('globalAlert', data.message, ok ? 'success' : 'error');
+            if (ok) { loadUsers(); loadDashboardStats(); }
+        }
+
+        async function loadSettings() {
+            const { ok, data } = await MyFinance.apiFetch('/admin/settings');
+            if (!ok) return;
+            renderSettingsTable('securityTableBody', data.securitySettings || [], 'security');
+            renderSettingsTable('systemTableBody', data.systemSettings || [], 'system');
+        }
+
+        function renderSettingsTable(tbodyId, settings, type) {
+            const tbody = document.getElementById(tbodyId);
+            tbody.innerHTML = settings.map(s => `
+                <tr>
+                    <td><code>${MyFinance.escapeHtml(s.settingKey)}</code></td>
+                    <td>${MyFinance.escapeHtml(s.description || '')}</td>
+                    <td><input type="text" id="${type}-${MyFinance.escapeHtml(s.settingKey)}" value="${MyFinance.escapeHtml(s.settingValue)}"></td>
+                    <td><button class="btn btn-primary btn-sm" onclick="saveSetting('${type}', '${MyFinance.escapeHtml(s.settingKey)}')">Update</button></td>
+                </tr>
+            `).join('');
+        }
+
+        async function saveSetting(type, key) {
+            const fd = new FormData();
+            fd.append('type', type);
+            fd.append('settingKey', key);
+            fd.append('settingValue', document.getElementById(`${type}-${key}`).value);
+            const { ok, data } = await MyFinance.apiFetch('/admin/settings', { method: 'POST', body: fd });
+            MyFinance.showAlert('globalAlert', data.message, ok ? 'success' : 'error');
+        }
+
+        async function loadFeedback() {
+            const { ok, data } = await MyFinance.apiFetch('/admin/feedback');
+            if (!ok) return;
+            const list = data.feedback || [];
+            const tbody = document.getElementById('feedbackTableBody');
+            tbody.innerHTML = list.length ? list.map(f => `
+                <tr>
+                    <td>${MyFinance.escapeHtml(f.userName)}</td>
+                    <td>${MyFinance.escapeHtml(f.subject)}</td>
+                    <td>${MyFinance.escapeHtml(f.content)}</td>
+                    <td>
+                        <select id="fb-${f.id}">
+                            <option value="PENDING" ${f.status === 'PENDING' ? 'selected' : ''}>PENDING</option>
+                            <option value="REVIEWED" ${f.status === 'REVIEWED' ? 'selected' : ''}>REVIEWED</option>
+                            <option value="RESOLVED" ${f.status === 'RESOLVED' ? 'selected' : ''}>RESOLVED</option>
+                        </select>
+                    </td>
+                    <td><button class="btn btn-primary btn-sm" onclick="updateFeedback(${f.id})">Update</button></td>
+                </tr>
+            `).join('') : '<tr><td colspan="5">No feedback submitted yet.</td></tr>';
+        }
+
+        async function updateFeedback(id) {
+            const fd = new FormData();
+            fd.append('feedbackId', id);
+            fd.append('status', document.getElementById(`fb-${id}`).value);
+            const { ok, data } = await MyFinance.apiFetch('/admin/feedback', { method: 'POST', body: fd });
+            MyFinance.showAlert('globalAlert', data.message, ok ? 'success' : 'error');
+            if (ok) loadDashboardStats();
+        }
+    </script>
+</body>
+</html>

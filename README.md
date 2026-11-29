@@ -1,143 +1,82 @@
-# Online Personal Finance Management System
+# Online Personal Finance Management System (MyFinance)
 
-## About the Project
-
-The Online Personal Finance Management System is a Java-based web application designed to help users manage their personal finances. It aims to provide a platform for tracking income and expenses, managing budgets, and organizing financial information.
-
-This project is being developed as an academic project using Java web technologies and MySQL.
+A full-stack Java web application built with **Jakarta Servlets (Tomcat 10.1)**, **JDBC + DAO**, **MySQL 8.0**, **Apache Maven**, and **HTML5/CSS3/Vanilla JS + Chart.js**.
 
 ## Features
 
-- User registration
-- Login page
-- Personal finance management
-- Income and expense tracking *(planned)*
-- Budget management *(planned)*
-- Financial reports *(planned)*
-- Financial advisor features *(planned)*
-- Admin dashboard and user management *(planned)*
-
-## Technologies Used
-
-- **Java (JDK 26 or compatible version)** — application logic
-- **JSP and HTML** — web pages
-- **CSS and JavaScript** — styling and client-side functionality
-- **Jakarta Servlets** — handling web requests
-- **JDBC** — database connectivity
-- **MySQL 8.0** — database
-- **Apache Tomcat 10.1** — web server
-- **Apache Maven** — build and dependency management
-- **Git and GitHub** — version control
-
-## Project Structure
-
-```text
-java_project/
-├── src/
-│   └── main/
-│       ├── java/
-│       │   └── com/myfinance/
-│       │       ├── servlet/
-│       │       └── util/
-│       └── webapp/
-│           ├── index.jsp
-│           ├── login.html
-│           └── register.html
-├── pom.xml
-├── .gitignore
-└── README.md
-```
+- **Role-Based Access Control**: Strict session and route enforcement (`AuthFilter`) for `ADMIN`, `ADVISOR`, and `USER` roles, with BCrypt password hashing (`PasswordService`).
+- **User Portal (`/user/dashboard.html`)**:
+  - Monthly expense tracker (add, edit, delete) and category breakdown doughnut chart.
+  - Budget overview with color-coded progress bars (budgeted, spent, remaining) and budget vs. spent bar chart.
+  - Personalized financial advice inbox, direct advisor messaging, platform feedback submission, and profile/password management.
+- **Financial Advisor Portal (`/advisor/dashboard.html`)**:
+  - Inspect client spending and budget progress by month.
+  - Publish and manage financial advice for clients.
+  - Direct client messaging and interaction statistics.
+- **Admin Portal (`/admin/dashboard.html`)**:
+  - User management (create, update role/active status, delete).
+  - Security settings and system configuration management.
+  - Platform-wide analytics charts and user feedback ticket triage.
 
 ## Prerequisites
 
-Install the following software:
+- **JDK 21+**
+- **Apache Maven 3.9+**
+- **MySQL Server 8.0+** & **MySQL Workbench**
+- **Apache Tomcat 10.1**
+- **VS Code** (with *Extension Pack for Java* and *Community Server Connectors* or *Tomcat for Java*)
 
-- JDK compatible with the project configuration
-- Apache Maven 3.10 or compatible version
-- MySQL Server 8.0 or compatible version
-- Apache Tomcat 10.1
+## 1. Database Setup (MySQL Workbench)
 
-Verify Java and Maven installation:
+1. Start your MySQL Server.
+2. Open **MySQL Workbench** and connect to your local instance.
+3. Open [schema.sql](schema.sql) (`File -> Open SQL Script...`).
+4. Execute the entire script (`Ctrl+Shift+Enter`). This creates `personal_finance_db`, all 8 tables (`users`, `expenses`, `budgets`, `advice`, `messages`, `security_settings`, `system_settings`, `feedback`), and sample seed data.
 
-```bash
-java -version
-mvn -version
-```
+> **Note**: Sample seed accounts (`admin@myfinance.com`, `advisor@myfinance.com`, `user@myfinance.com`) are included in `schema.sql`. You can also register a new `USER` account from `register.html` (which hashes passwords with BCrypt) and promote roles via MySQL or the Admin dashboard.
 
-## Database Setup
+## 2. Configure Database Credentials
 
-1. Start your MySQL server.
-2. Open MySQL Workbench or the MySQL command-line client.
-3. Create the project database:
+Set the following environment variables so `DBConnection.java` and Tomcat 10.1 can connect to MySQL:
 
-```sql
-CREATE DATABASE personal_finance_db;
-```
-
-4. Create the `users` table according to the application's database schema.
-
-## Database Configuration
-
-The application reads database credentials from environment variables.
-
-Configure these variables before running the application:
-
-- `DB_USER` — your MySQL username
-- `DB_PASSWORD` — your MySQL password
-
-On Windows PowerShell, for example:
+On Windows PowerShell:
 
 ```powershell
 $env:DB_USER = "your_mysql_username"
 $env:DB_PASSWORD = "your_mysql_password"
 ```
 
-Replace the example values with your own credentials. These commands apply to the current PowerShell session.
+For persistent configuration in VS Code / Tomcat 10.1:
+- Add `DB_USER` and `DB_PASSWORD` to your Windows User Environment Variables (or to Tomcat's `bin/setenv.bat`: `set "DB_USER=root"` and `set "DB_PASSWORD=your_password"`).
 
-**Security:** Never commit real database credentials, passwords, or other secrets to GitHub. Use a dedicated database account with only the permissions the application needs.
+## 3. Build the WAR Package with Maven
 
-## Build the Project
+Run from the project root:
 
-Open a terminal in the directory containing `pom.xml` and run:
-
-```bash
+```powershell
 mvn clean package
 ```
 
-After a successful build, the WAR file will be generated at:
+(If running in a sandboxed environment with a local cache: `mvn clean package "-Dmaven.repo.local=.m2"`.)
+
+This produces:
 
 ```text
 target/java_project.war
 ```
 
-## Run the Application
+## 4. Deploy and Run on Apache Tomcat 10.1 in VS Code
 
-1. Build the project using Maven.
-2. Deploy `target/java_project.war` to the `webapps` directory of Apache Tomcat 10.1.
-3. Configure the database credentials in the environment available to Tomcat.
-4. Start or restart Tomcat.
-5. Open the application in your browser:
+1. In VS Code, install **Community Server Connectors** (or **Tomcat for Java**) from the Extensions Marketplace.
+2. Open the **SERVERS** view in the Explorer sidebar, click **Create New Server**, and select your **Apache Tomcat 10.1** installation directory.
+3. Ensure `DB_USER` and `DB_PASSWORD` are available in Tomcat's environment.
+4. Right-click the Tomcat 10.1 server -> **Add Deployment** -> select `target/java_project.war`.
+5. Start the Tomcat server and open your browser at:
 
 ```text
 http://localhost:8080/java_project/
 ```
 
-The login and registration pages can be accessed through their respective application URLs.
-
-## Project Status
-
-This project is currently under development. The application includes initial web pages and database connectivity code. Additional financial management features, security improvements, and testing are planned.
-
-## Future Improvements
-
-- Secure password hashing
-- Income and expense tracking dashboard
-- Budget tracking and alerts
-- Financial reports and visualizations
-- Financial advisor-user interaction
-- Admin dashboard and user management
-- Improved validation and error handling
-
-## Author
-
-Developed as an academic project.
+- Landing page: `http://localhost:8080/java_project/index.html`
+- Login page: `http://localhost:8080/java_project/login.html`
+- Registration page: `http://localhost:8080/java_project/register.html`

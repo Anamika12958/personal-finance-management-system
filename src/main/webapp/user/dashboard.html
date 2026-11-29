@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Dashboard - MyFinance</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon">M</div>
+            <div>
+                <h2>MyFinance</h2>
+                <small style="color: rgba(255,255,255,0.6);">Personal Workspace</small>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section-title">My Finances</div>
+            <a href="#" data-section="overview-section" data-title="Financial Overview" class="active">
+                <span class="nav-icon">&#128202;</span> Overview
+            </a>
+            <a href="#" data-section="expenses-section" data-title="Expense Tracker">
+                <span class="nav-icon">&#128179;</span> Expenses
+            </a>
+            <a href="#" data-section="budgets-section" data-title="Budget Overview">
+                <span class="nav-icon">&#128200;</span> Budgets
+            </a>
+            <a href="#" data-section="advice-section" data-title="Advisor &amp; Feedback">
+                <span class="nav-icon">&#128161;</span> Advice &amp; Messages
+            </a>
+            <a href="#" data-section="profile-section" data-title="Profile &amp; Reports">
+                <span class="nav-icon">&#128100;</span> Profile &amp; Reports
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <a href="#" id="logoutBtn">&#128682; Logout</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div style="display:flex;align-items:center;gap:12px;">
+                <button class="menu-toggle" id="menuToggle">&#9776;</button>
+                <h1 id="pageTitle">Financial Overview</h1>
+            </div>
+            <div class="topbar-actions">
+                <input type="month" id="globalMonthPicker" title="Select Month">
+                <div class="topbar-user">
+                    <div class="avatar" id="topbarAvatar">U</div>
+                    <span id="topbarUserName">User</span>
+                    <span class="badge badge-user">User</span>
+                </div>
+            </div>
+        </header>
+
+        <div id="globalAlert" class="alert" style="display: none;"></div>
+
+        <!-- 1. Overview -->
+        <section id="overview-section" class="dashboard-section">
+            <div class="stats-grid">
+                <div class="stat-card stat-income">
+                    <div class="stat-icon">&#128181;</div>
+                    <div class="stat-number" id="statIncome">$0.00</div>
+                    <div class="stat-label">Monthly Income</div>
+                </div>
+                <div class="stat-card stat-expense">
+                    <div class="stat-icon">&#128179;</div>
+                    <div class="stat-number" id="statExpenses">$0.00</div>
+                    <div class="stat-label">Month Expenses</div>
+                </div>
+                <div class="stat-card stat-budget">
+                    <div class="stat-icon">&#127974;</div>
+                    <div class="stat-number" id="statRemaining">$0.00</div>
+                    <div class="stat-label">Remaining Balance</div>
+                </div>
+                <div class="stat-card stat-warning">
+                    <div class="stat-icon">&#128276;</div>
+                    <div class="stat-number" id="statNotifications">0</div>
+                    <div class="stat-label">Unread Advice &amp; Msgs</div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header"><h3>Category Breakdown</h3></div>
+                    <div class="chart-container" style="max-height:300px;">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h3>Budget vs. Spent</h3></div>
+                    <div class="chart-container" style="max-height:300px;">
+                        <canvas id="budgetChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Expense Tracker -->
+        <section id="expenses-section" class="dashboard-section" style="display:none;">
+            <div class="card mb-20">
+                <div class="card-header">
+                    <h3 id="expenseFormTitle">Add New Expense</h3>
+                    <button type="button" class="btn btn-outline btn-sm" id="cancelEditExpenseBtn" style="display:none;" onclick="resetExpenseForm()">Cancel Edit</button>
+                </div>
+                <form id="expenseForm" class="grid-2" style="margin-bottom:0;">
+                    <input type="hidden" id="expenseId" name="id">
+                    <input type="hidden" id="expenseAction" name="action" value="add">
+                    <div class="form-group">
+                        <label for="expCategory">Category</label>
+                        <select id="expCategory" name="category" required>
+                            <option value="Housing">Housing</option>
+                            <option value="Groceries">Groceries</option>
+                            <option value="Utilities">Utilities</option>
+                            <option value="Transportation">Transportation</option>
+                            <option value="Healthcare">Healthcare</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Dining">Dining</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="expAmount">Amount ($)</label>
+                        <input type="number" step="0.01" min="0.01" id="expAmount" name="amount" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="expDate">Date</label>
+                        <input type="date" id="expDate" name="expenseDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="expDesc">Description</label>
+                        <input type="text" id="expDesc" name="description" placeholder="Optional note">
+                    </div>
+                    <div>
+                        <button type="submit" class="btn btn-primary" id="expenseSubmitBtn">Add Expense</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><h3>Expense History</h3></div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Category</th>
+                                <th>Description</th>
+                                <th>Amount</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expensesTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Budget Overview -->
+        <section id="budgets-section" class="dashboard-section" style="display:none;">
+            <div class="card mb-20">
+                <div class="card-header"><h3>Set Monthly Category Budget</h3></div>
+                <form id="budgetForm" class="grid-3" style="margin-bottom:0;">
+                    <div class="form-group">
+                        <label for="budCategory">Category</label>
+                        <select id="budCategory" name="category" required>
+                            <option value="Housing">Housing</option>
+                            <option value="Groceries">Groceries</option>
+                            <option value="Utilities">Utilities</option>
+                            <option value="Transportation">Transportation</option>
+                            <option value="Healthcare">Healthcare</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Dining">Dining</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="budLimit">Monthly Limit ($)</label>
+                        <input type="number" step="0.01" min="1" id="budLimit" name="budgetLimit" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="budMonth">Month</label>
+                        <input type="month" id="budMonth" name="monthYear" required>
+                    </div>
+                    <div>
+                        <button type="submit" class="btn btn-primary">Save Budget</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><h3>Budget Progress</h3></div>
+                <div id="budgetProgressList"></div>
+            </div>
+        </section>
+
+        <!-- 4. Advice, Messages & Feedback -->
+        <section id="advice-section" class="dashboard-section" style="display:none;">
+            <div class="card mb-20">
+                <div class="card-header"><h3>Personalized Financial Advice</h3></div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>Advisor</th><th>Title</th><th>Recommendation</th><th>Status</th><th>Action</th></tr>
+                        </thead>
+                        <tbody id="userAdviceBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header"><h3>Message an Advisor</h3></div>
+                    <form id="userMessageForm">
+                        <div class="form-group">
+                            <label for="advisorSelect">Advisor</label>
+                            <select id="advisorSelect" name="receiverId" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="userMsgSubject">Subject</label>
+                            <input type="text" id="userMsgSubject" name="subject" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="userMsgContent">Message</label>
+                            <textarea id="userMsgContent" name="content" rows="3" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Send Message</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><h3>Submit Platform Feedback</h3></div>
+                    <form id="feedbackForm">
+                        <div class="form-group">
+                            <label for="fbSubject">Subject</label>
+                            <input type="text" id="fbSubject" name="subject" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="fbContent">Feedback</label>
+                            <textarea id="fbContent" name="content" rows="3" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Submit Feedback</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><h3>Message Inbox</h3></div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead><tr><th>From</th><th>Subject</th><th>Message</th><th>Action</th></tr></thead>
+                        <tbody id="userInboxBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Profile & Reports -->
+        <section id="profile-section" class="dashboard-section" style="display:none;">
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header"><h3>Profile Management</h3></div>
+                    <form id="profileForm">
+                        <div class="form-group">
+                            <label for="profName">Full Name</label>
+                            <input type="text" id="profName" name="fullName" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="profEmail">Email (read-only)</label>
+                            <input type="email" id="profEmail" disabled>
+                        </div>
+                        <div class="form-group">
+                            <label for="profPhone">Phone</label>
+                            <input type="text" id="profPhone" name="phone">
+                        </div>
+                        <div class="form-group">
+                            <label for="profIncome">Monthly Income ($)</label>
+                            <input type="number" step="0.01" min="0" id="profIncome" name="income" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Save Profile</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><h3>Change Password</h3></div>
+                    <form id="passwordForm">
+                        <input type="hidden" name="action" value="password">
+                        <div class="form-group">
+                            <label for="curPwd">Current Password</label>
+                            <input type="password" id="curPwd" name="currentPassword" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="newPwd">New Password (min 8 chars)</label>
+                            <input type="password" id="newPwd" name="newPassword" minlength="8" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Update Password</button>
+                    </form>
+
+                    <div class="card-header mt-16"><h3>Monthly Financial Report</h3></div>
+                    <div id="financialReportSummary"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="../js/app.js"></script>
+    <script>
+        let categoryChart = null;
+        let budgetChart = null;
+        let cachedExpenses = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            MyFinance.initUserBadge();
+            MyFinance.initSectionTabs('overview-section');
+
+            const now = new Date();
+            const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            const today = now.toISOString().split('T')[0];
+
+            document.getElementById('globalMonthPicker').value = ym;
+            document.getElementById('budMonth').value = ym;
+            document.getElementById('expDate').value = today;
+
+            document.getElementById('globalMonthPicker').addEventListener('change', () => {
+                document.getElementById('budMonth').value = document.getElementById('globalMonthPicker').value;
+                loadDashboard();
+            });
+
+            loadAllUserData();
+
+            document.getElementById('expenseForm').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const { ok, data } = await MyFinance.apiFetch('/user/expenses', { method: 'POST', body: new FormData(this) });
+                MyFinance.showAlert('globalAlert', data.message, ok ? 'success' : 'error');
+                if (ok) {
+                    resetExpenseForm();
+                    loadDashboard();
+                }
+            });
+
+            document.getElementById('budgetForm').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const { ok, data } = await MyFinance.apiFetch('/user/budgets', { method: 'POST', body: new FormData(this) });
+                MyFinance.showAlert('globalAlert', data.message, ok ? 'success' : 'error');
+                if (ok) loadDashboard();
+            });
+
+            document.getElementById('userMessageForm').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const { ok, data } = await MyFinance.apiFetch('/user/messages', { method: 'POST', body: new FormData(this) });
+                MyFinance.showAlert('globalAlert', data.message, ok ? 'success' : 'error');
+                if (ok) { this.reset(); loadMessages(); }
+            });
+
+            document.getElementById('feedbackForm').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const { ok, data } = await MyFinance.apiFetch('/user/feedback', { method: 'POST', body: new FormData(this) });
+                MyFinance.showAlert('globalAlert', data.message, ok ? 'success' : 'error');
+                if (ok) this.reset();
+            });
+
+            document.getElementById('profileForm').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const { ok, data } = await MyFinance.apiFetch('/user/profile', { method: 'POST', body: new FormData(this) });
+                MyFinance.showAlert('globalAlert', data.message, ok ? 'success' : 'error');
+                if (ok) {
+                    sessionStorage.setItem('fullName', document.getElementById('profName').value);
+                    MyFinance.initUserBadge();
+                    loadDashboard();
+                }
+            });
+
+            document.getElementById('passwordForm').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const { ok, data } = await MyFinance.apiFetch('/user/profile', { method: 'POST', body: new FormData(this) });
+                MyFinance.showAlert('globalAlert', data.message, ok ? 'success' : 'error');
+                if (ok) this.reset();
+            });
+        });
+
+        async function loadAllUserData() {
+            await Promise.all([loadDashboard(), loadAdvice(), loadMessages(), loadProfile()]);
+        }
+
+        async function loadDashboard() {
+            const month = document.getElementById('globalMonthPicker').value;
+            const { ok, data } = await MyFinance.apiFetch(`/user/dashboard?month=${month}`);
+            if (!ok) return;
+
+            const user = data.user || {};
+            const totalExp = data.totalExpenses || 0;
+            const remaining = data.remainingIncome ?? (user.income - totalExp);
+
+            document.getElementById('statIncome').textContent = MyFinance.formatCurrency(user.income || 0);
+            document.getElementById('statExpenses').textContent = MyFinance.formatCurrency(totalExp);
+            document.getElementById('statRemaining').textContent = MyFinance.formatCurrency(remaining);
+            document.getElementById('statNotifications').textContent =
+                (data.unreadAdviceCount || 0) + (data.unreadMessagesCount || 0);
+
+            cachedExpenses = data.recentExpenses || [];
+            renderExpenses(cachedExpenses);
+            renderBudgets(data.budgets || []);
+            renderCharts(data.categoryTotals || {}, data.budgets || []);
+            renderReportSummary(month, user.income || 0, totalExp, data.budgets || []);
+        }
+
+        function renderExpenses(list) {
+            const tbody = document.getElementById('expensesTableBody');
+            tbody.innerHTML = list.length ? list.map(e => `
+                <tr>
+                    <td>${MyFinance.escapeHtml(e.expenseDate)}</td>
+                    <td><span class="badge badge-user">${MyFinance.escapeHtml(e.category)}</span></td>
+                    <td>${MyFinance.escapeHtml(e.description || '')}</td>
+                    <td><strong>${MyFinance.formatCurrency(e.amount)}</strong></td>
+                    <td style="display:flex;gap:8px;">
+                        <button class="btn btn-outline btn-sm" onclick="editExpense(${e.id})">Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteExpense(${e.id})">Delete</button>
+                    </td>
+                </tr>
+            `).join('') : '<tr><td colspan="5">No expenses recorded for this month.</td></tr>';
+        }
+
+        function editExpense(id) {
+            const exp = cachedExpenses.find(e => e.id === id);
+            if (!exp) return;
+            document.getElementById('expenseId').value = exp.id;
+            document.getElementById('expenseAction').value = 'update';
+            document.getElementById('expCategory').value = exp.category;
+            document.getElementById('expAmount').value = exp.amount;
+            document.getElementById('expDate').value = exp.expenseDate;
+            document.getElementById('expDesc').value = exp.description || '';
+            document.getElementById('expenseFormTitle').textContent = 'Edit Expense';
+            document.getElementById('expenseSubmitBtn').textContent = 'Update Expense';
+            document.getElementById('cancelEditExpenseBtn').style.display = 'inline-block';
+        }
+
+        function resetExpenseForm() {
+            document.getElementById('expenseForm').reset();
+            document.getElementById('expenseId').value = '';
+            document.getElementById('expenseAction').value = 'add';
+            document.getElementById('expDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('expenseFormTitle').textContent = 'Add New Expense';
+            document.getElementById('expenseSubmitBtn').textContent = 'Add Expense';
+            document.getElementById('cancelEditExpenseBtn').style.display = 'none';
+        }
+
+        async function deleteExpense(id) {
+            if (!confirm('Delete this expense?')) return;
+            const fd = new FormData();
+            fd.append('action', 'delete');
+            fd.append('id', id);
+            const { ok, data } = await MyFinance.apiFetch('/user/expenses', { method: 'POST', body: fd });
+            MyFinance.showAlert('globalAlert', data.message, ok ? 'success' : 'error');
+            if (ok) loadDashboard();
+        }
+
+        function renderBudgets(budgets) {
+            const el = document.getElementById('budgetProgressList');
+            el.innerHTML = budgets.length ? budgets.map(b => {
+                const pct = b.budgetLimit > 0 ? Math.min(100, Math.round((b.spent / b.budgetLimit) * 100)) : 0;
+                const fillClass = pct >= 100 ? 'progress-red' : (pct >= 75 ? 'progress-yellow' : 'progress-green');
+                return `
+                    <div class="budget-item">
+                        <div class="budget-item-header">
+                            <span>${MyFinance.escapeHtml(b.category)} (${MyFinance.escapeHtml(b.monthYear)})</span>
+                            <div style="display:flex;align-items:center;gap:10px;">
+                                <span>${pct}%</span>
+                                <button class="btn btn-danger btn-sm" onclick="deleteBudget(${b.id})">Delete</button>
+                            </div>
+                        </div>
+                        <div class="progress-bar"><div class="progress-fill ${fillClass}" style="width:${pct}%"></div></div>
+                        <div class="budget-item-meta">
+                            <span>Spent: ${MyFinance.formatCurrency(b.spent)}</span>
+                            <span>Budgeted: ${MyFinance.formatCurrency(b.budgetLimit)}</span>
+                            <span>Remaining: ${MyFinance.formatCurrency(b.remaining)}</span>
+                        </div>
+                    </div>`;
+            }).join('') : '<p style="color:var(--color-muted);">No budgets set for this month yet.</p>';
+        }
+
+        async function deleteBudget(id) {
+            if (!confirm('Delete this budget?')) return;
+            const fd = new FormData();
+            fd.append('action', 'delete');
+            fd.append('id', id);
+            const { ok, data } = await MyFinance.apiFetch('/user/budgets', { method: 'POST', body: fd });
+            MyFinance.showAlert('globalAlert', data.message, ok ? 'success' : 'error');
+            if (ok) loadDashboard();
+        }
+
+        function renderCharts(categoryTotals, budgets) {
+            const catLabels = Object.keys(categoryTotals);
+            const catValues = Object.values(categoryTotals);
+
+            const ctxCat = document.getElementById('categoryChart').getContext('2d');
+            if (categoryChart) categoryChart.destroy();
+            categoryChart = new Chart(ctxCat, {
+                type: 'doughnut',
+                data: {
+                    labels: catLabels.length ? catLabels : ['No Expenses'],
+                    datasets: [{
+                        data: catValues.length ? catValues : [1],
+                        backgroundColor: catValues.length
+                            ? ['#12372A', '#166534', '#22c55e', '#0d9488', '#f59e0b', '#3b82f6', '#8b5cf6']
+                            : ['#e2e8f0']
+                    }]
+                },
+                options: { responsive: true }
+            });
+
+            const ctxBud = document.getElementById('budgetChart').getContext('2d');
+            if (budgetChart) budgetChart.destroy();
+            budgetChart = new Chart(ctxBud, {
+                type: 'bar',
+                data: {
+                    labels: budgets.map(b => b.category),
+                    datasets: [
+                        { label: 'Budgeted', data: budgets.map(b => b.budgetLimit), backgroundColor: '#12372A' },
+                        { label: 'Spent', data: budgets.map(b => b.spent), backgroundColor: '#22c55e' }
+                    ]
+                },
+                options: { responsive: true }
+            });
+        }
+
+        function renderReportSummary(month, income, totalExp, budgets) {
+            const totalBudgeted = budgets.reduce((sum, b) => sum + (b.budgetLimit || 0), 0);
+            const savingsRate = income > 0 ? Math.round(((income - totalExp) / income) * 100) : 0;
+            document.getElementById('financialReportSummary').innerHTML = `
+                <p><strong>Period:</strong> ${MyFinance.escapeHtml(month)}</p>
+                <p><strong>Total Budgeted:</strong> ${MyFinance.formatCurrency(totalBudgeted)}</p>
+                <p><strong>Total Spent:</strong> ${MyFinance.formatCurrency(totalExp)}</p>
+                <p><strong>Net Savings Rate:</strong> ${savingsRate}%</p>
+            `;
+        }
+
+        async function loadAdvice() {
+            const { ok, data } = await MyFinance.apiFetch('/user/advice');
+            if (!ok) return;
+            const list = data.advice || [];
+            document.getElementById('userAdviceBody').innerHTML = list.length ? list.map(a => `
+                <tr>
+                    <td>${MyFinance.escapeHtml(a.advisorName)}</td>
+                    <td>${MyFinance.escapeHtml(a.title)}</td>
+                    <td>${MyFinance.escapeHtml(a.content)}</td>
+                    <td><span class="badge ${a.read ? 'badge-user' : 'badge-warning'}">${a.read ? 'Read' : 'New'}</span></td>
+                    <td>${a.read ? '-' : `<button class="btn btn-primary btn-sm" onclick="markAdviceRead(${a.id})">Mark Read</button>`}</td>
+                </tr>
+            `).join('') : '<tr><td colspan="5">No financial advice received yet.</td></tr>';
+        }
+
+        async function markAdviceRead(adviceId) {
+            const fd = new FormData();
+            fd.append('adviceId', adviceId);
+            const { ok } = await MyFinance.apiFetch('/user/advice', { method: 'POST', body: fd });
+            if (ok) { loadAdvice(); loadDashboard(); }
+        }
+
+        async function loadMessages() {
+            const { ok, data } = await MyFinance.apiFetch('/user/messages');
+            if (!ok) return;
+
+            const advisors = data.advisors || [];
+            document.getElementById('advisorSelect').innerHTML = advisors.map(a =>
+                `<option value="${a.id}">${MyFinance.escapeHtml(a.fullName)} (${MyFinance.escapeHtml(a.email)})</option>`
+            ).join('');
+
+            const inbox = data.inbox || [];
+            document.getElementById('userInboxBody').innerHTML = inbox.length ? inbox.map(m => `
+                <tr>
+                    <td>${MyFinance.escapeHtml(m.senderName)}</td>
+                    <td>${MyFinance.escapeHtml(m.subject)}</td>
+                    <td>${MyFinance.escapeHtml(m.content)}</td>
+                    <td>${m.read ? '<span class="badge badge-user">Read</span>'
+                        : `<button class="btn btn-primary btn-sm" onclick="markMessageRead(${m.id})">Mark Read</button>`}</td>
+                </tr>
+            `).join('') : '<tr><td colspan="4">No messages in inbox.</td></tr>';
+        }
+
+        async function markMessageRead(messageId) {
+            const fd = new FormData();
+            fd.append('action', 'markRead');
+            fd.append('messageId', messageId);
+            const { ok } = await MyFinance.apiFetch('/user/messages', { method: 'POST', body: fd });
+            if (ok) { loadMessages(); loadDashboard(); }
+        }
+
+        async function loadProfile() {
+            const { ok, data } = await MyFinance.apiFetch('/user/profile');
+            if (!ok || !data.user) return;
+            const u = data.user;
+            document.getElementById('profName').value = u.fullName || '';
+            document.getElementById('profEmail').value = u.email || '';
+            document.getElementById('profPhone').value = u.phone || '';
+            document.getElementById('profIncome').value = u.income ?? 0;
+        }
+    </script>
+</body>
+</html>

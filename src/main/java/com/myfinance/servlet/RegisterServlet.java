@@ -1,73 +1,76 @@
-
 package com.myfinance.servlet;
 
-import com.myfinance.util.DBConnection;
-
+import com.myfinance.dao.UserDAO;
+import com.myfinance.model.User;
+import com.myfinance.service.PasswordService;
+import com.myfinance.service.ValidationService;
+import com.myfinance.util.JsonUtil;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.MultipartConfig;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
 
+/**
+ * Handles new user registration with BCrypt password hashing.
+ */
 @WebServlet("/register")
+@MultipartConfig
 public class RegisterServlet extends HttpServlet {
 
+    private final UserDAO userDAO = new UserDAO();
+
     @Override
-    protected void doPost(HttpServletRequest request,
-                          HttpServletResponse response)
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
 
         request.setCharacterEncoding("UTF-8");
-        response.setContentType("text/html;charset=UTF-8");
 
         String fullName = request.getParameter("fullName");
         String email = request.getParameter("email");
         String password = request.getParameter("password");
 
-        if (fullName == null || email == null || password == null
-                || fullName.trim().isEmpty()
-                || email.trim().isEmpty()
-                || password.isEmpty()) {
-
-            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            response.getWriter().println("Please fill in all fields.");
+        if (!ValidationService.isNotEmpty(fullName, email, password)) {
+            JsonUtil.sendError(response, HttpServletResponse.SC_BAD_REQUEST,
+                    "Please fill in all required fields.");
             return;
         }
 
-        String sql = "INSERT INTO users (full_name, email, password) "
-                   + "VALUES (?, ?, ?)";
+        if (!ValidationService.isValidEmail(email)) {
+            JsonUtil.sendError(response, HttpServletResponse.SC_BAD_REQUEST,
+                    "Please enter a valid email address.");
+            return;
+        }
 
-        try (Connection connection = DBConnection.getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+        if (!ValidationService.isValidPassword(password)) {
+            JsonUtil.sendError(response, HttpServletResponse.SC_BAD_REQUEST,
+                    "Password must be at least 8 characters long.");
+            return;
+        }
 
-            statement.setString(1, fullName.trim());
-            statement.setString(2, email.trim());
-            statement.setString(3, password);
+        String normalizedEmail = email.trim().toLowerCase();
+        if (userDAO.findByEmail(normalizedEmail) != null) {
+            JsonUtil.sendError(response, HttpServletResponse.SC_CONFLICT,
+                    "This email is already registered.");
+            return;
+        }
 
-            statement.executeUpdate();
+        User newUser = new User();
+        newUser.setFullName(ValidationService.sanitize(fullName));
+        newUser.setEmail(normalizedEmail);
+        newUser.setPasswordHash(PasswordService.hashPassword(password));
+        newUser.setRole("USER");
+        newUser.setIncome(0.0);
+        newUser.setActive(true);
 
-            response.getWriter().println(
-                    "Registration successful! You can now log in.");
-
-        } catch (SQLException e) {
-            if ("23000".equals(e.getSQLState())) {
-                response.setStatus(HttpServletResponse.SC_CONFLICT);
-                response.getWriter().println(
-                        "This email may already be registered.");
-            } else {
-                getServletContext().log(
-                        "Registration failed.", e);
-                response.setStatus(
-                        HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                response.getWriter().println(
-                        "Registration failed. Please try again.");
-            }
+        if (userDAO.createUser(newUser)) {
+            JsonUtil.sendSuccess(response, "Registration successful! Redirecting to login...");
+        } else {
+            JsonUtil.sendError(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
+                    "Registration failed. Please try again.");
         }
     }
 }
