@@ -4,7 +4,7 @@ A full-stack, role-based personal finance web application built with **Java (Jak
 
 ## Live Demo
 
-* **Live Application:** [https://personal-finance-management-system.onrender.com](https://personal-finance-management-system.onrender.com)
+* **Live Application:**  https://personal-finance-management-system-mhmq.onrender.com
 * **Note:** Hosted on Render's free tier with a managed Aiven MySQL cloud database—the first request after 15 minutes of inactivity may take ~50 seconds while the container wakes up.
 
 ---
